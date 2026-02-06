@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>California Airbnb Dashboard</title>
+
+    <!-- Google Fonts: Prompt for Modern Thai Look -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300&display=swap"
+        rel="stylesheet">
+
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="assets/css/style.css">
+
+    <!-- Chart.js, PapaParse, DataLabels, and Docx -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script> Removed -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <!-- Docx library will be lazy loaded -->
+</head>
+
+<body>
+
+    <!-- Login Page (Dedicated View) -->
+    <div id="loginPage" class="login-container">
+        <div class="login-card">
+            <div class="login-header">
+                <i class="fa-brands fa-airbnb"></i>
+                <h1>California Airbnb</h1>
+                <p>Dashboard Login</p>
+            </div>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <div class="input-icon">
+                        <i class="fa-solid fa-user"></i>
+                        <input type="text" id="username" placeholder="Enter your username" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <div class="input-icon">
+                        <i class="fa-solid fa-lock"></i>
+                        <input type="password" id="password" placeholder="Enter password" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 login-btn">
+                    เข้าสู่ระบบ <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Dashboard Page (Protected View) -->
+    <div id="dashboardPage" class="hidden">
+
+        <!-- Top Navigation Bar -->
+        <nav class="navbar">
+            <div class="container navbar-content">
+                <div class="brand">
+                    <i class="fa-brands fa-airbnb"></i>
+                    <h1>California Airbnb Dashboard</h1>
+                </div>
+                <div class="nav-actions">
+                    <button id="exportBtn" class="btn btn-primary">
+                        <i class="fa-solid fa-file-word"></i> ส่งออกรายงาน (Docx)
+                    </button>
+                    <!-- User Profile is now always shown in dashboard view -->
+                    <div id="userProfile" class="user-profile">
+                        <span id="userNameDisplay"><i class="fa-solid fa-user-circle"></i> User</span>
+                        <button id="logoutBtn" class="btn btn-sm btn-outline-danger" title="Logout">
+                            <i class="fa-solid fa-right-from-bracket"></i> ออกจากระบบ
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Filter Bar (Sticky) -->
+        <section class="filter-section">
+            <div class="container">
+                <div class="filter-grid">
+                    <div class="filter-item">
+                        <label for="filterCity"><i class="fa-solid fa-city"></i> City</label>
+                        <select id="filterCity">
+                            <option value="all">ทั้งหมด</option>
+                            <!-- Populated by JS -->
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <label for="filterRoomType"><i class="fa-solid fa-bed"></i> Room Type</label>
+                        <select id="filterRoomType">
+                            <option value="all">ทั้งหมด</option>
+                            <!-- Populated by JS -->
+                        </select>
+                    </div>
+                    <div class="filter-item">
+                        <label for="filterPropertyType"><i class="fa-solid fa-home"></i> Property Type</label>
+                        <select id="filterPropertyType">
+                            <option value="all">ทั้งหมด</option>
+                            <!-- Populated by JS -->
+                        </select>
+                    </div>
+                    <div class="filter-item price-range">
+                        <label><i class="fa-solid fa-tag"></i> ช่วงราคา (USD)</label>
+                        <div class="price-inputs">
+                            <input type="number" id="priceMin" placeholder="Min" min="0">
+                            <span>-</span>
+                            <input type="number" id="priceMax" placeholder="Max" min="0">
+                        </div>
+                    </div>
+                    <div class="filter-item filter-actions">
+                        <button id="clearFiltersBtn" class="btn btn-outline">
+                            <i class="fa-solid fa-rotate-left"></i> ล้างตัวกรอง
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Content Area -->
+        <main class="container main-content">
+
+            <!-- Tab Navigation -->
+            <div class="tabs">
+                <button class="tab-btn active" data-tab="overview">
+                    <i class="fa-solid fa-chart-pie"></i> ภาพรวม
+                </button>
+                <button class="tab-btn" data-tab="charts">
+                    <i class="fa-solid fa-chart-bar"></i> กราฟ
+                </button>
+                <button class="tab-btn" data-tab="table">
+                    <i class="fa-solid fa-table"></i> ตารางข้อมูล
+                </button>
+                <button class="tab-btn" data-tab="cleaning">
+                    <i class="fa-solid fa-broom"></i> ขั้นตอนทำความสะอาด
+                </button>
+                <button class="tab-btn" data-tab="authors">
+                    <i class="fa-solid fa-users"></i> ผู้จัดทำ
+                </button>
+            </div>
+
+            <!-- Tab Contents -->
+
+            <!-- 1. Overview Tab -->
+            <div id="overview" class="tab-content active">
+                <!-- KPIs -->
+                <div class="kpi-grid">
+                    <div class="card kpi-card">
+                        <div class="kpi-icon color-1"><i class="fa-solid fa-list"></i></div>
+                        <div class="kpi-info">
+                            <h3>จำนวนรายการ</h3>
+                            <p id="kpiTotalListings">-</p>
+                        </div>
+                    </div>
+                    <div class="card kpi-card">
+                        <div class="kpi-icon color-2"><i class="fa-solid fa-dollar-sign"></i></div>
+                        <div class="kpi-info">
+                            <h3>ราคาเฉลี่ย</h3>
+                            <p id="kpiAvgPrice">-</p>
+                        </div>
+                    </div>
+                    <div class="card kpi-card">
+                        <div class="kpi-icon color-3"><i class="fa-solid fa-comment-dots"></i></div>
+                        <div class="kpi-info">
+                            <h3>รีวิวเฉลี่ย (ครั้ง)</h3>
+                            <p id="kpiAvgReviews">-</p>
+                        </div>
+                    </div>
+                    <div class="card kpi-card">
+                        <div class="kpi-icon color-4"><i class="fa-solid fa-star"></i></div>
+                        <div class="kpi-info">
+                            <h3>Rating เฉลี่ย</h3>
+                            <p id="kpiAvgRating">-</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Top 5 Cities -->
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <h2><i class="fa-solid fa-trophy"></i> 5 อันดับเมืองที่มีที่พักมากที่สุด</h2>
+                    </div>
+                    <div class="card-body">
+                        <div id="topCitiesList" class="top-list">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Charts Tab -->
+            <div id="charts" class="tab-content">
+                <div class="charts-grid">
+                    <div class="card chart-card">
+                        <h3>Top 10 Cities (จำนวนที่พัก)</h3>
+                        <div class="chart-container">
+                            <canvas id="chartTopCities"></canvas>
+                        </div>
+                    </div>
+                    <div class="card chart-card">
+                        <h3>ราคาเฉลี่ยตาม City</h3>
+                        <div class="chart-container">
+                            <canvas id="chartAvgPrice"></canvas>
+                        </div>
+                    </div>
+                    <div class="card chart-card">
+                        <h3>สัดส่วน Room Type</h3>
+                        <div class="chart-container">
+                            <canvas id="chartRoomType"></canvas>
+                        </div>
+                    </div>
+                    <div class="card chart-card">
+                        <h3>Top 5 Property Types</h3>
+                        <div class="chart-container">
+                            <canvas id="chartPropType"></canvas>
+                        </div>
+                    </div>
+                    <div class="card chart-card">
+                        <h3>การกระจายตัวของราคา (Price Distribution)</h3>
+                        <div class="chart-container">
+                            <canvas id="chartPriceDist"></canvas>
+                        </div>
+                    </div>
+                    <div class="card chart-card">
+                        <h3>Rating เฉลี่ยตาม Room Type</h3>
+                        <div class="chart-container">
+                            <canvas id="chartRatingRoom"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Table Tab -->
+            <div id="table" class="tab-content">
+                <div class="card">
+                    <div class="table-controls">
+                        <p id="tableCountInfo">กำลังแสดง - รายการ</p>
+                        <input type="text" id="searchInput" placeholder="ค้นหาชื่อที่พัก..." class="search-input">
+                    </div>
+                    <div class="table-responsive">
+                        <table id="dataTable">
+                            <thead>
+                                <tr>
+                                    <th data-sort="name">Name <i class="fa-solid fa-sort"></i></th>
+                                    <th data-sort="City">City <i class="fa-solid fa-sort"></i></th>
+                                    <th data-sort="Zone">Zone <i class="fa-solid fa-sort"></i></th>
+                                    <th data-sort="room_type">Room Type <i class="fa-solid fa-sort"></i></th>
+                                    <th data-sort="property_type">Property Type <i class="fa-solid fa-sort"></i></th>
+                                    <th data-sort="price">Price ($) <i class="fa-solid fa-sort"></i></th>
+                                    <th data-sort="number_of_reviews">Reviews <i class="fa-solid fa-sort"></i></th>
+                                    <th data-sort="review_scores_rating">Rating <i class="fa-solid fa-sort"></i></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="pagination">
+                        <button id="prevPageBtn" class="btn btn-sm"><i class="fa-solid fa-chevron-left"></i>
+                            ก่อนหน้า</button>
+                        <span id="pageInfo">หน้า 1 / 1</span>
+                        <button id="nextPageBtn" class="btn btn-sm">ถัดไป <i
+                                class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Cleaning Tab -->
+            <div id="cleaning" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fa-solid fa-clipboard-check"></i> ขั้นตอนการทำความสะอาดข้อมูล (Data Cleaning)</h2>
+                    </div>
+                    <div class="card-body">
+                        <ul class="clean-list">
+                            <li><i class="fa-solid fa-check-circle"></i> <strong>Trim Headers:</strong>
+                                ลบช่องว่างส่วนเกินออกจากชื่อคอลัมน์ (เช่น " date" -> "date")</li>
+                            <li><i class="fa-solid fa-check-circle"></i> <strong>Price Conversion:</strong> ลบสัญลักษณ์
+                                "$"
+                                และ "," ออกจากราคา แล้วแปลงเป็นตัวเลข (Float)</li>
+                            <li><i class="fa-solid fa-check-circle"></i> <strong>Numeric Handling:</strong>
+                                แปลงค่าตัวเลขที่เป็น String ให้เป็น Number จริง (เช่น reviews, rating)</li>
+                            <li><i class="fa-solid fa-check-circle"></i> <strong>Handle Missing Values:</strong>
+                                แทนค่าว่างใน rating ด้วย 0 หรือค่าเฉลี่ยตามความเหมาะสม</li>
+                            <li><i class="fa-solid fa-check-circle"></i> <strong>Date Parsing:</strong>
+                                ตรวจสอบรูปแบบวันที่ให้ถูกต้อง (แปลงจาก dd/mm/yyyy เป็น Date Object ถ้าจำเป็น)</li>
+                            <li><i class="fa-solid fa-check-circle"></i> <strong>Remove Outliers:</strong>
+                                กรองราคาที่ต่ำกว่า 0 หรือสูงผิดปกติ (ถ้ามี)</li>
+                            <li><i class="fa-solid fa-check-circle"></i> <strong>Standardize Text:</strong>
+                                จัดรูปแบบชื่อเมืองให้เป็นมาตรฐานเดียวกัน (Capitalization)</li>
+                            <li><i class="fa-solid fa-check-circle"></i> <strong>Deduplication:</strong> ตรวจสอบ id
+                                ซ้ำและลบออก (ถ้าพบ)</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. Authors Tab -->
+            <div id="authors" class="tab-content">
+                <div class="card center-content">
+                    <h2><i class="fa-solid fa-laptop-code"></i> คณะผู้จัดทำ</h2>
+                    <div class="authors-grid">
+                        <div class="author-card">
+                            <div class="author-avatar img-avatar">
+                                <img src="assets/img/author_male.jpg" alt="วุฒิพงศ์ นามรินทร์">
+                            </div>
+                            <h3>นายวุฒิพงศ์ นามรินทร์</h3>
+                            <p class="role">พัฒนาเว็บไซต์</p>
+                        </div>
+                        <div class="author-card">
+                            <div class="author-avatar img-avatar">
+                                <img src="assets/img/author_female.jpg" alt="ปรินทร แซ่เง่า">
+                            </div>
+                            <h3>นางสาวปรินทร แซ่เง่า</h3>
+                            <p class="role">วิเคราะห์/ตรวจสอบข้อมูล/คู่มือ</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- Loading Overlay -->
+        <div id="loadingOverlay" class="loading-overlay">
+            <div class="spinner"></div>
+            <p>กำลังโหลดข้อมูล...</p>
+        </div>
+
+        <script src="assets/js/main.js"></script>
+</body>
+
+</html>
